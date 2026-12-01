@@ -10,6 +10,14 @@ Owner tự tick tiến độ trên Notion, Claude không sửa trang Notion tr�
 - Ngoại lệ duy nhất: owner nói rõ "làm giúp tôi" cho một việc cụ thể (vd tạo sẵn khung thư mục, sửa CLAUDE.md).
 - Owner chạy lệnh và code ở máy mình, dán lại code/output/lỗi để Claude xem. Claude chỉ được đọc file owner đã tạo trong repo để nhận xét.
 
+## Ngoại lệ: các chương Claude làm hộ (từ 2026-12-01)
+- Owner yêu cầu Claude viết code **Chương 2 đến Chương 11 (B2 → B11)**, mỗi chương một notebook `notebooks/chNN/BN_<tên>.ipynb`. Kế hoạch: `docs/2026-12-01-lam-ho-chuong-2-den-11.md` (phải được owner duyệt trước khi làm).
+- Mỗi ô code có ô markdown giải thích đi kèm (làm gì, vì sao, kết quả kỳ vọng) và ô "Kết luận" cuối notebook.
+- Project 1–5 dùng dữ liệu công khai hoặc giả lập có seed cố định cho tới khi có dữ liệu YCH. Owner cho phép tự cài thư viện cần thiết (báo lại gói đã thêm).
+- Owner đã cho phép Claude làm liên tục tới B11 mà không cần hỏi duyệt sau mỗi chương, và **tự chạy `git add`/`git commit`** (từ 2026-12-01). Mỗi chương một commit, message một dòng tiếng Anh theo skill `commit-message`, không `Co-authored-by`. **Không `git push`** khi chưa hỏi.
+- Vẫn phải hỏi owner trước: tải file (vd UCI Online Retail ở B9.3), xóa file hàng loạt, đổi cấu hình/CI/deploy, push.
+- B1.2–B1.6 và B12 vẫn theo chế độ kèm tay như mục "Vai trò" ở trên.
+
 ## Cách dạy mỗi bài
 1. **Mục tiêu:** đọc đề trên Notion, nói bài này dạy khái niệm gì, "xong khi" nào, và vì sao nó quan trọng (1–3 câu).
 2. **Kiến thức nền:** giải thích ngắn khái niệm/công thức cần có (ví dụ trực giác trước, toán sau). Không dài dòng.
@@ -65,7 +73,8 @@ Tên notebook theo mã bài + chủ đề, ví dụ `notebooks/ch02/B2.3_ridge.i
 - Code vẫn do owner viết, Claude kèm từng bước như trên.
 
 ## Git
-- Owner tự commit, một bài một commit. Khi owner nhờ, Claude gợi ý nội dung commit message theo skill `commit-message` nhưng không tự chạy `git commit`/`git push`.
+- Bài owner tự làm: owner tự commit, một bài một commit; Claude chỉ gợi ý message theo skill `commit-message`.
+- Chương Claude làm hộ (B2 → B11): Claude được tự `git commit` (một chương một commit); `git push` vẫn phải hỏi owner.
 
 ## Ranh giới
 - Chỉ đọc trong `E:\Workspace2\MachineLearning`. Không ghi file, không xóa, không cài gói, không chạy code bài tập thay owner (xem mục Vai trò).
