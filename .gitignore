@@ -15,3 +15,10 @@ __pycache__/
 
 # Thông tin bí mật
 .env
+web/.env.local
+
+# Giao diện Next.js (B11.4): thư viện và bản build có thể dựng lại bằng npm
+node_modules/
+.next/
+# File hướng dẫn agent do Next.js tự sinh mỗi lần chạy `next dev` (không cần commit)
+web/AGENTS.md
