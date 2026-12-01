@@ -31,3 +31,39 @@ def make_synthetic_picking(n=3000, seed=42):
     })
     df["pick_seconds"] = 60 + sum(PICK_TRUE_WEIGHTS[c] * df[c] for c in PICK_TRUE_WEIGHTS) + rng.normal(0, 40, n)
     return df
+
+
+# ---------------------------------------------------------------------------
+# Project 2 / Chương 9: giỏ hàng (đơn hàng) giả lập có các cặp hàng "hay đi cùng nhau" được gài sẵn.
+BASKET_ITEMS = [
+    "milk", "bread", "eggs", "rice", "noodles", "coffee", "tea", "sugar", "butter", "soy sauce",
+    "shampoo", "conditioner", "toothpaste", "toothbrush", "soap", "tissue",
+    "phone case", "screen protector", "charger", "earphones", "laptop", "laptop bag", "mouse",
+    "keyboard", "monitor", "hdmi cable", "notebook", "pen", "cups", "snacks",
+]
+# (hàng A, hàng B, xác suất mua B khi đã có A): quan hệ thật dùng để kiểm chứng kết quả khai phá.
+BASKET_RULES = [
+    ("phone case", "screen protector", 0.75), ("laptop", "laptop bag", 0.50), ("laptop", "mouse", 0.45),
+    ("mouse", "keyboard", 0.30), ("shampoo", "conditioner", 0.70), ("toothpaste", "toothbrush", 0.65),
+    ("noodles", "soy sauce", 0.50), ("coffee", "sugar", 0.50), ("milk", "bread", 0.55),
+    ("bread", "butter", 0.45), ("monitor", "hdmi cable", 0.60), ("tea", "cups", 0.30),
+]
+
+
+def make_synthetic_baskets(n=5000, seed=42):
+    """Trả về danh sách `n` giỏ hàng; mỗi giỏ là danh sách tên mặt hàng không trùng nhau."""
+    rng = np.random.default_rng(seed)
+    items = np.array(BASKET_ITEMS)
+    weights = 1.0 / (np.arange(len(items)) + 3.0) ** 0.8
+    weights = weights / weights.sum()
+    baskets = []
+    for _ in range(n):
+        k = min(1 + rng.poisson(1.8), len(items))
+        basket = {str(x) for x in rng.choice(items, size=k, replace=False, p=weights)}   # str thuần, không phải np.str_
+        for a, b, prob in BASKET_RULES:          # áp dụng lần lượt, nên các luật nối tiếp được (milk -> bread -> butter)
+            if a in basket and rng.random() < prob:
+                basket.add(b)
+        if rng.random() < 0.3:
+            basket.add(str(rng.choice(items, p=weights)))
+        baskets.append(sorted(basket))
+    return baskets
