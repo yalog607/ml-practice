@@ -48,13 +48,16 @@ export default function Home() {
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new Error(describeError(res.status, body));
+      if (!body || typeof body.survival_probability !== "number") {
+        throw new Error("API trả về dữ liệu không đúng định dạng.");
+      }
       setResult(body);
       setStatus("done");
     } catch (err) {
-      const offline = err instanceof TypeError; // fetch ném TypeError khi không kết nối được
+      const offline = err instanceof TypeError; // fetch ném TypeError khi mạng lỗi; trình duyệt cũng báo CORS bằng TypeError
       setError(
         offline
-          ? `Không kết nối được tới API (${API_URL}). Hãy chạy: uvicorn api.main:app --port 8000`
+          ? `Không kết nối được tới API (${API_URL}), hoặc trình duyệt chặn vì CORS (API chỉ cho phép trang chạy ở localhost:3000). Hãy chạy: uvicorn api.main:app --port 8000`
           : err.message
       );
       setStatus("error");

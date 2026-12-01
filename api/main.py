@@ -1,7 +1,8 @@
 """API dự đoán xác suất sống sót trên tàu Titanic (B11.3).
 
 Bọc mô hình đã lưu ở B1.1 (`models/titanic_logreg.joblib`): đó là một `Pipeline` gồm bộ tiền xử lý
-(điền giá trị thiếu, chuẩn hoá, one-hot) và logistic regression, nên API nhận **dữ liệu thô** của một
+(điền giá trị thiếu bằng trung vị / giá trị phổ biến nhất, one-hot cho cột chữ; không chuẩn hoá) và
+logistic regression, nên API nhận **dữ liệu thô** của một
 hành khách và trả về xác suất sống sót; không cần làm sạch dữ liệu ở phía gọi.
 
 Chạy (từ thư mục gốc dự án, trong venv):
@@ -14,8 +15,9 @@ from typing import Literal, Optional
 
 import joblib
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +25,7 @@ MODEL_PATH = ROOT / "models" / "titanic_logreg.joblib"
 THRESHOLD = 0.5                       # xác suất >= ngưỡng thì dự đoán "sống"
 NUMERIC_COLUMNS = ["Pclass", "Age", "SibSp", "Parch", "Fare"]
 MAX_BATCH = 1000
+MAX_BODY_BYTES = 1_000_000            # ~1 MB: đủ cho 1000 hành khách (mỗi người ~120 byte JSON)
 
 state: dict = {}
 
@@ -52,7 +55,21 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+@app.middleware("http")
+async def limit_body_size(request: Request, call_next):
+    """Từ chối sớm (HTTP 413) body quá lớn dựa trên header Content-Length, TRƯỚC khi FastAPI đọc và parse body.
+
+    Giới hạn: request dùng `Transfer-Encoding: chunked` không có Content-Length thì không bị chặn ở đây.
+    Khi triển khai thật nên đặt giới hạn này ở reverse proxy (nginx, v.v.).
+    """
+    length = request.headers.get("content-length")
+    if length and length.isdigit() and int(length) > MAX_BODY_BYTES:
+        return JSONResponse(status_code=413, content={"detail": f"Body quá lớn (tối đa {MAX_BODY_BYTES} byte)."})
+    return await call_next(request)
+
+
 # Cho phép giao diện Next.js chạy ở localhost:3000 gọi API này từ trình duyệt (B11.4).
+# (Thêm SAU middleware giới hạn body để CORS bao ngoài, nên cả phản hồi 413 vẫn có header CORS.)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],

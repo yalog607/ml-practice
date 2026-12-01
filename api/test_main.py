@@ -66,6 +66,12 @@ def test_batch_keeps_order_and_matches_single(client):
     assert batch[1] == client.post("/predict", json=MALE_THIRD).json()
 
 
+def test_oversized_body_is_rejected_before_parsing(client):
+    big = [MALE_THIRD] * 20000                                   # ~2.5 MB JSON, vượt giới hạn 1 MB
+    r = client.post("/predict/batch", json=big)
+    assert r.status_code == 413
+
+
 def test_batch_limits(client):
     assert client.post("/predict/batch", json=[]).status_code == 422
     assert client.post("/predict/batch", json=[MALE_THIRD] * 1001).status_code == 413

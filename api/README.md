@@ -1,10 +1,10 @@
 # API dự đoán sống sót trên tàu Titanic (B11.3)
 
-API FastAPI bọc mô hình đã lưu ở B1.1 (`models/titanic_logreg.joblib`). Mô hình là một `Pipeline` (điền giá trị thiếu, chuẩn hoá, one-hot, logistic regression) nên API nhận **dữ liệu thô** của hành khách và trả về **xác suất sống sót**.
+API FastAPI bọc mô hình đã lưu ở B1.1 (`models/titanic_logreg.joblib`). Mô hình là một `Pipeline` (điền giá trị thiếu bằng trung vị / giá trị phổ biến nhất, one-hot cho cột chữ, logistic regression; không chuẩn hoá) nên API nhận **dữ liệu thô** của hành khách và trả về **xác suất sống sót**.
 
 ## Chuẩn bị
 
-1. Đã chạy notebook `notebooks/ch01/B1.1_titanic_logreg.ipynb` để có file `models/titanic_logreg.joblib` (file này không được commit vì `.gitignore` chặn `models/*.joblib`).
+1. Đã chạy notebook `notebooks/ch01/B1.1_titanic_logreg.ipynb` để có file `models/titanic_logreg.joblib` (file này không được commit vì `.gitignore` chặn `models/*.joblib`). **Lưu ý:** B1.1 lưu mô hình bằng đường dẫn tương đối `../models/...`, tính theo thư mục chạy của kernel Jupyter; hãy mở JupyterLab từ thư mục `notebooks/` (như đã làm) thì file mới nằm đúng ở `models/` của dự án. Nếu API báo không tìm thấy mô hình, kiểm tra xem file có bị ghi vào `notebooks/models/` không và chép nó sang `models/`.
 2. Đã cài thư viện: `pip install -r requirements.txt` (cần `fastapi`, `uvicorn`).
 
 ## Chạy API
@@ -65,10 +65,11 @@ Kết quả đã kiểm chứng khi chạy thật: nữ hạng 1 → `0.9533`; n
 python -m pytest api -q
 ```
 
-11 test: `/health`, xác suất nằm trong [0, 1], mô hình cho kết quả hợp lý (nữ hạng 1 cao, nam hạng 3 thấp), trường tuỳ chọn để trống, 5 trường hợp dữ liệu sai bị từ chối, batch giữ thứ tự và trùng với dự đoán đơn lẻ, giới hạn batch.
+12 test: `/health`, xác suất nằm trong [0, 1], mô hình cho kết quả hợp lý (nữ hạng 1 cao, nam hạng 3 thấp), trường tuỳ chọn để trống, 5 trường hợp dữ liệu sai bị từ chối, batch giữ thứ tự và trùng với dự đoán đơn lẻ, giới hạn batch, body quá lớn bị từ chối với 413. Nếu chưa có file mô hình, các test bị **bỏ qua (skipped)** thay vì báo lỗi, nên hãy kiểm tra dòng tổng kết có chữ `passed` chứ không chỉ `skipped`.
 
 ## Lưu ý
 
 - **CORS:** chỉ cho phép trang chạy ở `http://localhost:3000` (giao diện Next.js ở `web/`) gọi từ trình duyệt. Đổi trong `api/main.py` nếu triển khai ở địa chỉ khác.
 - **Bảo mật:** `joblib` có thể thực thi code tuỳ ý khi nạp file; ở đây an toàn vì file mô hình do chính dự án tạo ra. Không nạp file mô hình từ nguồn không tin cậy.
+- **Giới hạn kích thước:** body lớn hơn 1 MB bị từ chối sớm (HTTP 413) dựa trên header `Content-Length`, trước khi parse; request dùng `chunked` không có header này thì không bị chặn ở tầng ứng dụng, nên khi triển khai thật cần đặt giới hạn ở reverse proxy.
 - **Phạm vi:** đây là API cho mục đích học tập (không xác thực, không giới hạn tần suất). Mô hình chỉ đạt độ chính xác khoảng 80% trên dữ liệu kiểm tra của Titanic.
