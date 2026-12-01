@@ -1,0 +1,17 @@
+# Môi trường ảo: có thể dựng lại bằng requirements.txt, không cần lưu
+.venv/
+
+# Dữ liệu: có thể lớn, và dữ liệu YCH tuyệt đối không được đẩy lên
+data/*
+!data/.gitkeep
+
+# Mô hình đã huấn luyện (file nhị phân, thường lớn)
+models/*.joblib
+
+# File tự sinh của Python và Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Thông tin bí mật
+.env
