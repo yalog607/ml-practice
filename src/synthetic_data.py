@@ -67,3 +67,39 @@ def make_synthetic_baskets(n=5000, seed=42):
             basket.add(str(rng.choice(items, p=weights)))
         baskets.append(sorted(basket))
     return baskets
+
+
+# ---------------------------------------------------------------------------
+# Project 4 / Chương 11: đơn hàng dễ pick sai hoặc trễ (lớp thiểu số, khoảng 8%).
+ORDER_FEATURES = [
+    "n_lines", "n_items", "n_zones", "has_heavy", "has_fragile", "experience",
+    "hour", "congestion", "minutes_to_cutoff", "noise_feature",
+]
+
+
+def make_synthetic_orders(n=8000, seed=42, intercept=-4.0):
+    """Đơn hàng với nhãn `risky` (1 = pick sai hoặc trễ). Có tương tác phi tuyến để Random Forest có lợi thế."""
+    rng = np.random.default_rng(seed)
+    n_lines = rng.poisson(6, n) + 1
+    n_items = n_lines + rng.poisson(1.5 * n_lines)
+    n_zones = np.minimum(n_lines, rng.integers(1, 6, n))
+    has_heavy = rng.binomial(1, 0.2, n)
+    has_fragile = rng.binomial(1, 0.15, n)
+    experience = rng.integers(1, 61, n)
+    hour = rng.integers(6, 22, n)
+    peak = (((hour >= 10) & (hour <= 12)) | ((hour >= 17) & (hour <= 19))).astype(int)
+    congestion = rng.gamma(2.0, 2.0, n) * (1 + 0.8 * peak)          # số đơn đang xử lý trong khu vực
+    minutes_to_cutoff = rng.uniform(10, 240, n)                      # thời gian còn lại tới giờ xe lấy hàng
+    noise_feature = rng.normal(size=n)
+    logit = (
+        intercept + 0.18 * n_lines + 0.35 * has_fragile + 0.4 * has_heavy * (n_items > 12)
+        - 0.04 * experience + 1.0 * (experience < 12) * peak + 1.3 * (minutes_to_cutoff < 30)
+        + 0.12 * congestion + 0.6 * has_fragile * (n_zones >= 4)
+    )
+    prob = 1.0 / (1.0 + np.exp(-logit))
+    return pd.DataFrame({
+        "n_lines": n_lines, "n_items": n_items, "n_zones": n_zones, "has_heavy": has_heavy,
+        "has_fragile": has_fragile, "experience": experience, "hour": hour,
+        "congestion": congestion, "minutes_to_cutoff": minutes_to_cutoff, "noise_feature": noise_feature,
+        "risky": (rng.random(n) < prob).astype(int),
+    })
